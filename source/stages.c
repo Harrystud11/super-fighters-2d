@@ -297,7 +297,7 @@ void draw_stage_preview(u16 *fb, int idx, int x, int y, int w, int h, int tick)
 			if (ph < 0) ph += 330;
 			u16 hc = ph < 46 ? C(255, 240, 170) : (((tick >> 2) & 1) ? C(255, 160, 50) : C(180, 70, 20));
 			int hh = ph < 46 ? 12 : 3;
-			fbRect(fb, PX(vx) - 2, PY(s->mainY) - hh, 4, hh, C(255, 255, 255));
+			fbRect(fb, PX(vx) - 2, PY(s->mainY) - hh, 4, hh, hc);
 		}
 	}
 	fbFrame(fb, x, y, w, h, C(255, 255, 255));
