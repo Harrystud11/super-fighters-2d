@@ -21,10 +21,12 @@ static unsigned int trackLen(int track)
 
 void musicPlay(int track)
 {
-	if (track == musicTrack) return;
-	musicTrack = track;
+	/* Only one music track may play at a time: stop the old one first. */
+	if (track == musicTrack && musicId >= 0) return;
+	musicStop();
 	musicId = soundPlaySample(trackData(track), SoundFormat_8Bit, trackLen(track),
 	                          11025, 62, 64, true, 0);
+	musicTrack = (musicId >= 0) ? track : -1;
 }
 
 void musicStop(void)

@@ -23,7 +23,6 @@ void draw_fighters(u16 *fb)
 	for (int i = 0; i < 2; i++) {
 		Fighter *f = &fighters[i];
 		if (!f->active || f->state == ST_OUT || f->state == ST_DEAD) continue;
-		if (f->invuln > 0 && (f->invuln & 4)) continue;
 		const CharDef *d = &chars[f->cid];
 		int cx = f->x >> 4, gy = f->y >> 4;
 		int pose = POSE_IDLE;
