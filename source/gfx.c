@@ -4,29 +4,42 @@
 u16 *fbTop;
 u16 *fbSub;
 
+/* The top screen bitmap is double buffered in VRAM bank A + bank B (2 x 128KB).
+ * fbTop always points to the back buffer. Rendering and the DMA copy go there,
+ * so the displayed picture never shows a half drawn frame. gfxFlip() waits
+ * for vblank and then makes the back buffer the visible one. */
+#define TOP_PAGE_U16 (0x20000 / 2)
+static int topBg = -1;
+static int topBackPage;
+
 void gfxInit(void)
 {
 	powerOn(POWER_ALL_2D);
 
 	vramSetBankA(VRAM_A_MAIN_BG);
+	vramSetBankB(VRAM_B_MAIN_BG);
 	vramSetBankC(VRAM_C_SUB_BG);
 
 	videoSetMode(MODE_5_2D);
 	videoSetModeSub(MODE_5_2D);
 
-	int bt = bgInit(3, BgType_Bmp16, BgSize_B16_256x256, 0, 0);
+	/* Page 1 is shown first; page 0 is the first back buffer. */
+	topBg = bgInit(3, BgType_Bmp16, BgSize_B16_256x256, 8, 0);
 	int bs = bgInitSub(3, BgType_Bmp16, BgSize_B16_256x256, 0, 0);
-	fbTop = bgGetGfxPtr(bt);
+	topBackPage = 0;
+	fbTop = (u16 *)0x06000000;
 	fbSub = bgGetGfxPtr(bs);
 
 	lcdMainOnTop();
 }
 
-/* Wait for the start of the next frame. Drawing starts right after vblank and
- * runs from top to bottom, so it stays ahead of the display scanline. */
+/* Show the page that was just drawn and point fbTop at the other page. */
 void gfxFlip(void)
 {
 	swiWaitForVBlank();
+	bgSetMapBase(topBg, topBackPage ? 8 : 0);
+	topBackPage ^= 1;
+	fbTop = (u16 *)0x06000000 + (topBackPage ? TOP_PAGE_U16 : 0);
 }
 
 /* Fast horizontal run fill. x0..x1 inclusive, already clipped. */
