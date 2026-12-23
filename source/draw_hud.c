@@ -247,16 +247,105 @@ void draw_pause_sub(u16 *fb)
 		{"D-PAD", "MOVE. HOLD DIRECTION + A = ATTACK"},
 		{"A", "ATTACK  UP+A: UP  SIDE+A: STRONG"},
 		{"B", "CHARACTER SPECIAL"},
-		{"L / R", "JUMP. PRESS AGAIN: DOUBLE JUMP"},
+		{"L / R", "JUMP. AGAIN IN AIR: DOUBLE JUMP"},
 		{"X", "SHIELD. X+LEFT/RIGHT: DODGE ROLL"},
+		{"DOWN", "DOWN+L/R ON FLOATING PLAT: DROP"},
 		{"START", "PAUSE / RESUME"},
 		{"TIP", "TIP: DAMAGE % UP = FLIES FARTHER"},
 		{"WIN", "KO: KNOCK RIVAL PAST SCREEN EDGE"},
 	};
-	for (int i = 0; i < 8; i++) {
-		int y = 34 + i * 17;
+	for (int i = 0; i < 9; i++) {
+		int y = 34 + i * 15;
 		textDraw(fb, 14, y, rows[i][0], C(255, 236, 120), 1);
 		textDraw(fb, 54, y, rows[i][1], C(232, 236, 252), 1);
-		fbRect(fb, 10, y + 12, 236, 1, C(40, 36, 84));
+		fbRect(fb, 10, y + 11, 236, 1, C(40, 36, 84));
 	}
+}
+
+/* -------------------------------------------------------------- results ---- */
+
+void draw_results_top(u16 *fb, int tick)
+{
+	fbGradRect(fb, 0, 0, SW, SH, C(16, 12, 50), C(74, 30, 112));
+	for (int i = 0; i < 40; i++) {
+		unsigned h = (unsigned)(i * 2654435761u + 12345u) >> 8;
+		int x = h % SW, y = (h >> 9) % (SH - 40);
+		int tw = (tick + i * 17) & 63;
+		u16 c = tw < 12 ? C(255, 255, 255) : (tw < 32 ? C(150, 150, 220) : C(70, 70, 130));
+		fbRect(fb, x, y, 1, 1, c);
+	}
+	int wi = winnerIdx;
+	int li = 1 - wi;
+	if (wi < 0) { wi = 0; li = 1; }
+	const CharDef *wd = &chars[fighters[wi].cid];
+	const CharDef *ld = &chars[fighters[li].cid];
+
+	textCenterSh(fb, 7, "WINNER", C(255, 222, 64), 2);
+	textCenterShadow(fb, 22, wd->name, wd->cAccent, 5);
+	textCenterShadow(fb, 60, "WINS!", C(255, 255, 255), 3);
+
+	/* winner portrait with crown */
+	int px = 54, py = 92;
+	fbRect(fb, px - 4, py - 4, 40, 40, C(255, 222, 64));
+	fbFrame(fb, px - 4, py - 4, 40, 40, C(255, 246, 180));
+	drawPortrait(fb, fighters[wi].cid, px, py);
+	for (int k = 0; k < 3; k++) fbRect(fb, px + 5 + k * 10, py - 11, 6, 8, C(255, 222, 64));
+	fbRect(fb, px + 3, py - 5, 30, 3, C(255, 190, 40));
+	textDraw(fb, px - 10, py + 40, wd->name, C(255, 236, 120), 1);
+	char buf[40];
+	sprintf(buf, "STOCKS %d", fighters[wi].stocks);
+	textDraw(fb, px - 12, py + 50, buf, C(232, 236, 252), 1);
+
+	/* runner-up */
+	int lx = 166;
+	fbRect(fb, lx - 3, py - 3, 38, 38, C(40, 34, 82));
+	fbFrame(fb, lx - 3, py - 3, 38, 38, C(120, 114, 190));
+	drawPortrait(fb, fighters[li].cid, lx, py);
+	textDraw(fb, lx - 4, py + 38, ld->name, C(214, 218, 246), 1);
+	sprintf(buf, "STOCKS %d", fighters[li].stocks);
+	textDraw(fb, lx - 10, py + 48, buf, C(190, 194, 230), 1);
+
+	int secs = matchTimer / 60;
+	sprintf(buf, "TIME %d:%02d    KOs %d-%d", secs / 60, secs % 60, kos[0], kos[1]);
+	textCenter(fb, 150, buf, C(210, 230, 255), 1);
+	sprintf(buf, "DAMAGE DEALT %d%% - %d%%", dmgDealt[0], dmgDealt[1]);
+	textCenter(fb, 161, buf, C(210, 230, 255), 1);
+	textCenterSh(fb, 176, "A: REMATCH  B: MENU  X: NEW FIGHTERS", C(255, 236, 120), 1);
+}
+
+void draw_results_sub(u16 *fb)
+{
+	fbGradRect(fb, 0, 0, SW, SH, C(10, 10, 36), C(34, 20, 66));
+	textCenterShadow(fb, 6, "MATCH RESULTS", C(255, 222, 64), 2);
+	for (int i = 0; i < 2; i++) {
+		Fighter *f = &fighters[i];
+		const CharDef *d = &chars[f->cid];
+		int x = i == 0 ? 6 : 130;
+		int win = (i == winnerIdx);
+		fbRect(fb, x, 22, 120, 130, win ? C(34, 30, 84) : C(20, 18, 54));
+		fbFrame(fb, x, 22, 120, 130, win ? C(255, 222, 64) : C(90, 84, 160));
+		textDraw(fb, x + 6, 26, i == 0 ? "PLAYER 1" : "CPU", i == 0 ? C(150, 230, 255) : C(255, 170, 130), 1);
+		if (i == 1) {
+			char lb[12];
+			sprintf(lb, "LEVEL %d", selDiff);
+			textRight(fb, x + 114, 26, lb, C(255, 200, 120), 1);
+		}
+		drawPortrait(fb, f->cid, x + 44, 36);
+		textDraw(fb, x + (120 - textWidth(d->name, 2)) / 2, 72, d->name, d->cAccent, 2);
+		const char *title = win ? "WINNER" : "RUNNER-UP";
+		textDraw(fb, x + (120 - textWidth(title, 1)) / 2, 89, title, win ? C(255, 236, 120) : C(170, 174, 220), 1);
+		char buf[32];
+		sprintf(buf, "STOCKS LEFT  %d", f->stocks);
+		textDraw(fb, x + 10, 103, buf, C(232, 236, 252), 1);
+		sprintf(buf, "KOs  %d", kos[i]);
+		textDraw(fb, x + 10, 115, buf, C(232, 236, 252), 1);
+		sprintf(buf, "DAMAGE DEALT %d%%", dmgDealt[i]);
+		textDraw(fb, x + 10, 127, buf, C(232, 236, 252), 1);
+	}
+	int secs = matchTimer / 60;
+	char buf[48];
+	sprintf(buf, "MATCH TIME  %d:%02d", secs / 60, secs % 60);
+	textCenter(fb, 157, buf, C(200, 204, 240), 1);
+	textCenter(fb, 169, "A: REMATCH - SAME FIGHTERS, STAGE AND LEVEL", C(236, 240, 255), 1);
+	textCenter(fb, 181, "X: CHANGE FIGHTERS   B: MAIN MENU", C(236, 240, 255), 1);
 }
