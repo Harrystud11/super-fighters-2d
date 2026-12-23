@@ -113,9 +113,12 @@ static void sub_cache_put(u16 *fbSub, int key, void (*draw)(u16 *fb))
 	dmaCopyWords(3, subBuf, fbSub, SW * SH * 2);
 }
 
-/* The top screen is painted into a RAM buffer and then copied to VRAM with
- * DMA. Painting RAM is not visible on screen, so the picture never tears. */
+/* The top screen is painted into a RAM buffer and then copied to the back
+ * VRAM buffer with DMA. Painting RAM is not visible on screen, so the picture
+ * never tears. gfxFlip() swaps the buffers in vblank. */
 static u16 topBuf[SW * SH] __attribute__((aligned(4)));
+/* The bottom screen is also painted in RAM first and copied with DMA. */
+static u16 subFrameBuf[SW * SH] __attribute__((aligned(4)));
 
 static void top_show(u16 *fbTop)
 {
@@ -270,9 +273,8 @@ int main(void)
 			break;
 		}
 
-		/* The bottom screen is drawn first, right after vblank, so it stays ahead
-		 * of the display scanline. The top screen is drawn into the back buffer
-		 * and shown on the next vblank by gfxFlip(). */
+		/* Menu screens paint into RAM buffers and copy them with DMA. gfxFlip()
+		 * waits for vblank and swaps the top screen buffers. */
 		switch (gameState) {
 		case GS_TITLE:
 			sub_cache_put(fbSub, (frameCount >> 5) & 1, draw_title_sub);
@@ -300,8 +302,10 @@ int main(void)
 				draw_pause_top(topBuf);
 				top_show(fbTop);
 			} else {
-				draw_match_sub(fbSub, frameCount);
-				draw_match_top(fbTop);
+				draw_match_sub(subFrameBuf, frameCount);
+				dmaCopyWords(3, subFrameBuf, fbSub, SW * SH * 2);
+				draw_match_top(topBuf);
+				top_show(fbTop);
 			}
 			break;
 		case GS_RESULTS:
