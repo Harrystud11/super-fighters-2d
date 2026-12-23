@@ -64,6 +64,11 @@ ifeq ($(wildcard source/music_data.c)$(wildcard source/sfx_data.c),)
   $(shell python3 tools/gen_audio.py >/dev/null)
 endif
 
+# Game icon (generated from tools/gen_icon.py when missing)
+ifeq ($(wildcard icon.bmp),)
+  $(shell python3 tools/gen_icon.py >/dev/null)
+endif
+
 CFILES   := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES   := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
