@@ -1,0 +1,11 @@
+build/
+*.elf
+*.nds
+*.map
+*.lst
+*.sav
+__pycache__/
+
+# generated from tools/gen_audio.py by the build
+source/music_data.c
+source/sfx_data.c
